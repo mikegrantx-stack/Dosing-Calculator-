@@ -121,75 +121,73 @@ export default function App() {
               </h2>
 
               <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  {/* Test 1 */}
-                  <div className="space-y-1.5">
-                    <label className="text-[10px] text-zinc-400 uppercase font-semibold tracking-wider flex justify-between">
-                      Initial Test
-                      <span className="text-cyan-500/50">dKH</span>
-                    </label>
-                    <input 
-                      type="number" 
-                      step="0.1"
-                      value={test1}
-                      onChange={(e) => setTest1(e.target.value)}
-                      placeholder="e.g. 8.5"
-                      className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 focus:outline-none focus:border-cyan-500/50 transition-colors font-mono text-base"
-                    />
-                  </div>
+                {/* Test 1 */}
+                <div className="space-y-1.5">
+                  <label className="text-[10px] text-zinc-400 uppercase font-semibold tracking-wider flex justify-between">
+                    Initial Test
+                    <span className="text-cyan-500/50">dKH</span>
+                  </label>
+                  <input 
+                    type="number" 
+                    step="0.1"
+                    value={test1}
+                    onChange={(e) => setTest1(e.target.value)}
+                    placeholder="e.g. 8.5"
+                    className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 focus:outline-none focus:border-cyan-500/50 transition-colors font-mono text-base"
+                  />
+                </div>
 
-                  {/* Test 2 */}
-                  <div className="space-y-1.5">
-                    <label className="text-[10px] text-zinc-400 uppercase font-semibold tracking-wider flex justify-between">
-                      Following Test
-                      <span className="text-cyan-500/50">dKH</span>
-                    </label>
+                {/* Test 2 */}
+                <div className="space-y-1.5">
+                  <label className="text-[10px] text-zinc-400 uppercase font-semibold tracking-wider flex justify-between">
+                    Following Test
+                    <span className="text-cyan-500/50">dKH</span>
+                  </label>
+                  <input 
+                    type="number" 
+                    step="0.1"
+                    value={test2}
+                    onChange={(e) => setTest2(e.target.value)}
+                    placeholder="e.g. 8.1"
+                    className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 focus:outline-none focus:border-cyan-500/50 transition-colors font-mono text-base"
+                  />
+                </div>
+
+                {/* Days */}
+                <div className="space-y-1.5">
+                  <label className="text-[10px] text-zinc-400 uppercase font-semibold tracking-wider flex justify-between">
+                    Days Between
+                    <span className="text-cyan-500/50">1-30</span>
+                  </label>
+                  <div className="relative">
                     <input 
                       type="number" 
-                      step="0.1"
-                      value={test2}
-                      onChange={(e) => setTest2(e.target.value)}
-                      placeholder="e.g. 8.1"
+                      min="1"
+                      max="30"
+                      value={days}
+                      onChange={(e) => setDays(e.target.value)}
+                      placeholder="e.g. 7"
                       className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 focus:outline-none focus:border-cyan-500/50 transition-colors font-mono text-base"
                     />
+                    <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-600 opacity-50" size={16} />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
-                  {/* Days */}
-                  <div className="space-y-1.5">
-                    <label className="text-[10px] text-zinc-400 uppercase font-semibold tracking-wider flex justify-between">
-                      Days Between
-                      <span className="text-cyan-500/50">1-30</span>
-                    </label>
-                    <div className="relative">
-                      <input 
-                        type="number" 
-                        min="1"
-                        max="30"
-                        value={days}
-                        onChange={(e) => setDays(e.target.value)}
-                        placeholder="e.g. 7"
-                        className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 focus:outline-none focus:border-cyan-500/50 transition-colors font-mono text-base"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Aquarium Volume */}
-                  <div className="space-y-1.5">
-                    <label className="text-[10px] text-zinc-400 uppercase font-semibold tracking-wider flex justify-between">
-                      Tank Volume (Optional)
-                      <span className="text-cyan-500/50">Litres</span>
-                    </label>
-                    <div className="relative">
-                      <input 
-                        type="number" 
-                        value={volume}
-                        onChange={(e) => setVolume(e.target.value)}
-                        placeholder="100"
-                        className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 focus:outline-none focus:border-cyan-500/50 transition-colors font-mono text-base"
-                      />
-                    </div>
+                {/* Aquarium Volume */}
+                <div className="space-y-1.5">
+                  <label className="text-[10px] text-zinc-400 uppercase font-semibold tracking-wider flex justify-between">
+                    Tank Volume (Optional)
+                    <span className="text-cyan-500/50">Litres</span>
+                  </label>
+                  <div className="relative">
+                    <input 
+                      type="number" 
+                      value={volume}
+                      onChange={(e) => setVolume(e.target.value)}
+                      placeholder="100"
+                      className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 focus:outline-none focus:border-cyan-500/50 transition-colors font-mono text-base"
+                    />
+                    <Droplets className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-600 opacity-50" size={16} />
                   </div>
                 </div>
 
