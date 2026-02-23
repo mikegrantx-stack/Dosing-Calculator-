@@ -30,11 +30,11 @@ export default function App() {
   const [test1, setTest1] = useState<string>('');
   const [test2, setTest2] = useState<string>('');
   const [days, setDays] = useState<string>('');
+  const [volume, setVolume] = useState<string>('');
   const [targetDkh, setTargetDkh] = useState<string>('');
   
-  // Constants (1ml per 100L raises dKH by 0.050, so 20ml raises dKH by 1.0)
-  const TANK_VOLUME = 100;
-  const DOSAGE_CONSTANT = 20; // ml per 100L per 1.0 dKH
+  // Base constant: 20ml per 100L per 1.0 dKH
+  const BASE_DOSAGE_CONSTANT = 20; 
 
   const [result, setResult] = useState<CalculationResult | null>(null);
   const resultsRef = useRef<HTMLElement>(null);
@@ -43,20 +43,27 @@ export default function App() {
     const t1 = parseFloat(test1);
     const t2 = parseFloat(test2);
     const d = parseFloat(days);
+    const v = volume.trim() === '' ? 100 : parseFloat(volume);
     const target = targetDkh.trim() === '' ? NaN : parseFloat(targetDkh);
 
-    if (isNaN(t1) || isNaN(t2) || isNaN(d) || d <= 0) {
+    if (isNaN(t1) || isNaN(t2) || isNaN(d) || d <= 0 || isNaN(v) || v <= 0) {
       return;
     }
 
     const totalDrop = t1 - t2;
     const dailyDrop = totalDrop / d;
     
-    // Maintenance dose to cover the daily drop
-    const maintenanceDose = dailyDrop * DOSAGE_CONSTANT;
+    // Calculate base dose for 100L first, then floor it to 1 decimal place
+    const baseMaintenanceDose = Math.floor((dailyDrop * BASE_DOSAGE_CONSTANT) * 10) / 10;
+    // Scale to actual volume and floor again to 1 decimal place
+    const maintenanceDose = Math.floor((baseMaintenanceDose * (v / 100)) * 10) / 10;
     
-    // Correction dose to get from current (test2) to target
-    const correctionDose = isNaN(target) ? null : (target - t2) * DOSAGE_CONSTANT;
+    // Correction dose logic - same "floor then scale" approach for consistency
+    let correctionDose = null;
+    if (!isNaN(target)) {
+      const baseCorrectionDose = Math.floor(((target - t2) * BASE_DOSAGE_CONSTANT) * 10) / 10;
+      correctionDose = Math.floor((baseCorrectionDose * (v / 100)) * 10) / 10;
+    }
 
     setResult({
       totalDrop,
@@ -76,14 +83,16 @@ export default function App() {
     setTest1('');
     setTest2('');
     setDays('');
+    setVolume('');
+    setTargetDkh('');
     setResult(null);
   };
 
   return (
-    <div className="min-h-screen bg-[#0A0A0B] text-white p-4 md:p-8 font-sans selection:bg-cyan-500/30">
+    <div className="min-h-screen bg-[#0A0A0B] text-white p-4 md:p-6 font-sans selection:bg-cyan-500/30">
       <div className="max-w-4xl mx-auto">
         {/* Header */}
-        <header className="mb-12 flex items-center justify-between">
+        <header className="mb-6 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 bg-cyan-500/10 rounded-xl flex items-center justify-center border border-cyan-500/20">
               <Waves className="text-cyan-400 w-6 h-6" />
@@ -95,79 +104,99 @@ export default function App() {
           </div>
           <div className="hidden md:block text-right">
             <p className="text-[10px] text-zinc-600 font-mono uppercase tracking-tighter">System Status: Nominal</p>
-            <p className="text-[10px] text-zinc-600 font-mono uppercase tracking-tighter">Tank Volume: {TANK_VOLUME}L</p>
+            <p className="text-[10px] text-zinc-600 font-mono uppercase tracking-tighter">Current Volume: {volume || '100'}L</p>
           </div>
         </header>
 
         <main className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Input Section */}
-          <section className="lg:col-span-5 space-y-6">
-            <div className="bg-[#151619] border border-white/5 rounded-2xl p-6 shadow-2xl relative overflow-hidden">
+          <section className="lg:col-span-5 space-y-4">
+            <div className="bg-[#151619] border border-white/5 rounded-2xl p-5 shadow-2xl relative overflow-hidden">
               <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
-                <Calculator size={80} />
+                <Calculator size={60} />
               </div>
               
-              <h2 className="text-sm font-mono text-zinc-500 uppercase mb-6 flex items-center gap-2">
+              <h2 className="text-sm font-mono text-zinc-500 uppercase mb-4 flex items-center gap-2">
                 <TestTube2 size={14} /> Parameter Input
               </h2>
 
-              <div className="space-y-5">
-                {/* Test 1 */}
-                <div className="space-y-2">
-                  <label className="text-[11px] text-zinc-400 uppercase font-semibold tracking-wider flex justify-between">
-                    Initial Test (Day 1)
-                    <span className="text-cyan-500/50">dKH</span>
-                  </label>
-                  <input 
-                    type="number" 
-                    step="0.1"
-                    value={test1}
-                    onChange={(e) => setTest1(e.target.value)}
-                    placeholder="e.g. 8.5"
-                    className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-cyan-500/50 transition-colors font-mono text-lg"
-                  />
-                </div>
-
-                {/* Test 2 */}
-                <div className="space-y-2">
-                  <label className="text-[11px] text-zinc-400 uppercase font-semibold tracking-wider flex justify-between">
-                    Following Test
-                    <span className="text-cyan-500/50">dKH</span>
-                  </label>
-                  <input 
-                    type="number" 
-                    step="0.1"
-                    value={test2}
-                    onChange={(e) => setTest2(e.target.value)}
-                    placeholder="e.g. 8.1"
-                    className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-cyan-500/50 transition-colors font-mono text-lg"
-                  />
-                </div>
-
-                {/* Days */}
-                <div className="space-y-2">
-                  <label className="text-[11px] text-zinc-400 uppercase font-semibold tracking-wider flex justify-between">
-                    Days Between Tests
-                    <span className="text-cyan-500/50">1-20 Days</span>
-                  </label>
-                  <div className="relative">
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  {/* Test 1 */}
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] text-zinc-400 uppercase font-semibold tracking-wider flex justify-between">
+                      Initial Test
+                      <span className="text-cyan-500/50">dKH</span>
+                    </label>
                     <input 
                       type="number" 
-                      min="1"
-                      max="20"
-                      value={days}
-                      onChange={(e) => setDays(e.target.value)}
-                      placeholder="e.g. 7"
-                      className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-cyan-500/50 transition-colors font-mono text-lg"
+                      step="0.1"
+                      value={test1}
+                      onChange={(e) => setTest1(e.target.value)}
+                      placeholder="e.g. 8.5"
+                      className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 focus:outline-none focus:border-cyan-500/50 transition-colors font-mono text-base"
                     />
-                    <Calendar className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-600" size={18} />
+                  </div>
+
+                  {/* Test 2 */}
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] text-zinc-400 uppercase font-semibold tracking-wider flex justify-between">
+                      Following Test
+                      <span className="text-cyan-500/50">dKH</span>
+                    </label>
+                    <input 
+                      type="number" 
+                      step="0.1"
+                      value={test2}
+                      onChange={(e) => setTest2(e.target.value)}
+                      placeholder="e.g. 8.1"
+                      className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 focus:outline-none focus:border-cyan-500/50 transition-colors font-mono text-base"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  {/* Days */}
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] text-zinc-400 uppercase font-semibold tracking-wider flex justify-between">
+                      Days Between
+                      <span className="text-cyan-500/50">1-30</span>
+                    </label>
+                    <div className="relative">
+                      <input 
+                        type="number" 
+                        min="1"
+                        max="30"
+                        value={days}
+                        onChange={(e) => setDays(e.target.value)}
+                        placeholder="e.g. 7"
+                        className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 focus:outline-none focus:border-cyan-500/50 transition-colors font-mono text-base"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Aquarium Volume */}
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] text-zinc-400 uppercase font-semibold tracking-wider flex justify-between">
+                      Tank Volume (Optional)
+                      <span className="text-cyan-500/50">Litres</span>
+                    </label>
+                    <div className="relative">
+                      <input 
+                        type="number" 
+                        value={volume}
+                        onChange={(e) => setVolume(e.target.value)}
+                        placeholder="100"
+                        className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 focus:outline-none focus:border-cyan-500/50 transition-colors font-mono text-base"
+                      />
+                    </div>
                   </div>
                 </div>
 
                 {/* Target */}
-                <div className="space-y-2">
-                  <label className="text-[11px] text-zinc-400 uppercase font-semibold tracking-wider flex justify-between">
-                    Desired Target
+                <div className="space-y-1.5">
+                  <label className="text-[10px] text-zinc-400 uppercase font-semibold tracking-wider flex justify-between">
+                    Desired Target (Optional)
                     <span className="text-cyan-500/50">dKH</span>
                   </label>
                   <div className="relative">
@@ -176,26 +205,26 @@ export default function App() {
                       step="0.1"
                       value={targetDkh}
                       onChange={(e) => setTargetDkh(e.target.value)}
-                      placeholder="8.0"
-                      className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-cyan-500/50 transition-colors font-mono text-lg"
+                      placeholder="e.g. 8.0"
+                      className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 focus:outline-none focus:border-cyan-500/50 transition-colors font-mono text-base"
                     />
-                    <Target className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-600" size={18} />
+                    <Target className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-600 opacity-50" size={16} />
                   </div>
                 </div>
 
-                <div className="pt-4 flex gap-3">
+                <div className="pt-2 flex gap-3">
                   <button 
                     onClick={calculate}
-                    className="flex-1 bg-cyan-500 hover:bg-cyan-400 text-black font-bold py-4 rounded-xl transition-all flex items-center justify-center gap-2 group shadow-lg shadow-cyan-500/20 active:scale-95"
+                    className="flex-1 bg-cyan-500 hover:bg-cyan-400 text-black font-bold py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 group shadow-lg shadow-cyan-500/20 active:scale-95 text-sm"
                   >
-                    CALCULATE DOSAGE
-                    <ChevronRight size={18} className="group-hover:translate-x-1 transition-transform" />
+                    CALCULATE
+                    <ChevronRight size={16} className="group-hover:translate-x-1 transition-transform" />
                   </button>
                   <button 
                     onClick={reset}
-                    className="w-14 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl flex items-center justify-center transition-colors active:scale-95"
+                    className="w-12 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl flex items-center justify-center transition-colors active:scale-95"
                   >
-                    <RefreshCw size={20} className="text-zinc-400" />
+                    <RefreshCw size={18} className="text-zinc-400" />
                   </button>
                 </div>
               </div>
@@ -205,7 +234,7 @@ export default function App() {
             <div className="bg-cyan-500/5 border border-cyan-500/10 rounded-2xl p-4 flex gap-4">
               <Info className="text-cyan-400 shrink-0" size={20} />
               <p className="text-xs text-zinc-400 leading-relaxed">
-                Calculation based on <span className="text-white font-mono">1ml</span> per <span className="text-white font-mono">100L</span> to raise dKH by <span className="text-white font-mono">0.050</span>. Ensure your tank volume is exactly 100L for accurate results.
+                Calculation based on <span className="text-white font-mono">1ml</span> per <span className="text-white font-mono">100L</span> to raise dKH by <span className="text-white font-mono">0.050</span>. Results are automatically adjusted for your tank's volume.
               </p>
             </div>
           </section>
@@ -248,7 +277,7 @@ export default function App() {
 
                     <div className="flex items-baseline gap-2 sm:gap-3 mb-8 flex-wrap">
                       <span className="text-5xl sm:text-7xl font-bold tracking-tighter text-white">
-                        {(Math.floor(result.maintenanceDose * 10) / 10).toFixed(1)}
+                        {result.maintenanceDose.toFixed(1)}
                       </span>
                       <span className="text-lg sm:text-2xl font-mono text-cyan-400">ml/day</span>
                     </div>
